@@ -87,6 +87,18 @@ npm run dev
 Open http://localhost:3000, tap **Create an account**, pick a username and
 password, and you're in. Next time, just sign in with the same credentials.
 
+### 6. Checks
+
+```bash
+npm run typecheck   # TypeScript
+npm run lint        # ESLint
+npm test            # unit tests (Node's built-in runner, needs Node 22.18+)
+```
+
+The same checks plus a production build run on every pull request
+(`.github/workflows/ci.yml`). Unit tests live in `tests/` and cover the pure
+logic: automatic PRs, streaks and badges, habit progress and date formatting.
+
 ## Installing as a PWA
 
 On your phone, open the deployed site in the browser and choose **Add to Home
