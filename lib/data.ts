@@ -39,7 +39,7 @@ import {
 } from "@/lib/nutrition";
 import { toDateKey } from "@/lib/date";
 import { fetchAllRows } from "@/lib/pageAll";
-import { computePrs, type PrSourceRow } from "@/lib/prs";
+import { computePrs, recentPrNames, type PrSourceRow } from "@/lib/prs";
 import { type HabitsData } from "@/lib/habits";
 import { type Goal, type GoalExercise } from "@/lib/goals";
 
@@ -584,19 +584,20 @@ export async function buildCoachHistory(groups: CoachGroup[]): Promise<History> 
   const supabase = createClient();
   const todayKey = toDateKey(new Date());
 
-  const [exRes, prRes] = await Promise.all([
-    fetchAllRows((from, to) =>
-      supabase
-        .from("exercises")
-        .select("workout_date, name, muscle_group, sets(reps, weight_kg)")
-        .order("workout_date", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
-    supabase.from("prs").select("exercise_name, achieved_date, updated_at"),
-  ]);
+  // One read of the log feeds both the scoring history and the automatic PRs
+  // (same computePrs source as PR corner and Home; the old manual `prs` table
+  // is no longer written).
+  const exRes = await fetchAllRows((from, to) =>
+    supabase
+      .from("exercises")
+      .select(
+        "workout_date, name, muscle_group, created_at, sets(reps, weight_kg, distance_km, distance_m, time_seconds)",
+      )
+      .order("workout_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   const exs = (exRes.data ?? []) as any[];
-  const prs = (prRes.data ?? []) as any[];
 
   const dates = Array.from(new Set(exs.map((e) => e.workout_date as string))).sort(
     (a, b) => (a < b ? 1 : -1),
@@ -643,13 +644,8 @@ export async function buildCoachHistory(groups: CoachGroup[]): Promise<History> 
   }
   for (const [key, date] of lastDateByName) daysSince.set(key, dayDiff(todayKey, date));
 
-  // recent PRs (last 30 days)
-  const prNames = new Set<string>();
-  for (const p of prs) {
-    const d = (p.achieved_date as string) ?? toDateKey(new Date(p.updated_at));
-    if (d && dayDiff(todayKey, d) <= 30)
-      prNames.add(String(p.exercise_name ?? "").trim().toLowerCase());
-  }
+  // recent PRs (last 30 days), from the automatic PRs over the workout log
+  const prNames = recentPrNames(computePrs(exs as PrSourceRow[]).events, todayKey);
 
   // days since each selected group was last trained
   const lastByApp = new Map<string, string>();

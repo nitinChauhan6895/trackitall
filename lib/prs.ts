@@ -187,3 +187,26 @@ export function prMetricLabel(metric: PrMetric): string {
   if (metric === "distance") return "Distance";
   return "Duration";
 }
+
+function dateKeyDays(key: string): number {
+  const [y, m, d] = key.split("-").map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / 86_400_000);
+}
+
+/**
+ * Exercises (trimmed, lower-cased) with a PR event in the last `days` days up
+ * to `todayKey` (YYYY-MM-DD). Used by the Coach to favour exercises in form.
+ */
+export function recentPrNames(
+  events: Pick<PrEvent, "name" | "date">[],
+  todayKey: string,
+  days = 30,
+): Set<string> {
+  const today = dateKeyDays(todayKey);
+  const names = new Set<string>();
+  for (const e of events) {
+    const diff = today - dateKeyDays(e.date);
+    if (diff >= 0 && diff <= days) names.add(e.name.trim().toLowerCase());
+  }
+  return names;
+}
