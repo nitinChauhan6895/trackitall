@@ -39,7 +39,7 @@ import {
 } from "@/lib/nutrition";
 import { toDateKey } from "@/lib/date";
 import { fetchAllRows } from "@/lib/pageAll";
-import { computePrs, type PrSourceRow } from "@/lib/prs";
+import { computePrs, recentPrNames, type PrSourceRow } from "@/lib/prs";
 import { type HabitsData } from "@/lib/habits";
 import { type Goal, type GoalExercise } from "@/lib/goals";
 
@@ -639,10 +639,7 @@ export async function buildCoachHistory(groups: CoachGroup[]): Promise<History> 
 
   // recent PRs (last 30 days): automatic PRs — a later workout beating the
   // previous best — computed from the workout log, same as PR corner and Home.
-  const prNames = new Set<string>();
-  for (const ev of computePrs(exs as PrSourceRow[]).events) {
-    if (dayDiff(todayKey, ev.date) <= 30) prNames.add(ev.name.trim().toLowerCase());
-  }
+  const prNames = recentPrNames(computePrs(exs as PrSourceRow[]).events, todayKey);
 
   // days since each selected group was last trained
   const lastByApp = new Map<string, string>();
